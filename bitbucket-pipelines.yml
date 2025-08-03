@@ -1,0 +1,36 @@
+#  Template NodeJS build
+
+#  This template allows you to validate your NodeJS code.
+#  The workflow allows running tests and code linting on the default branch.
+
+image: node:latest
+
+definitions:
+  services:
+    docker:
+      memory: 2048
+    docker-with-large-memory:
+      memory: 7168
+      type: docker
+
+pipelines:
+  branches:
+    master:
+      - step:
+          size: 2x
+          services: [docker-with-large-memory]
+          name: Build and Deploy
+          script:
+            - echo "Building Docker image..."
+            - docker build --no-cache -t main-website .
+            - echo "Tagging Docker image..."
+            - docker tag main-website synergysoftlabs/main-website
+            - echo "Authenticate with Dockerhub..."
+            - echo ${DOCKERHUB_PASSWORD} | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+            - echo "Pushing Docker image to registry..."
+            - docker push synergysoftlabs/main-website
+            - echo "Deploying to server..."
+            - ssh ubuntu@129.158.204.212 "sudo docker pull synergysoftlabs/main-website && sudo docker run -dp 8006:8000 synergysoftlabs/main-website"
+
+options:
+  docker: true
